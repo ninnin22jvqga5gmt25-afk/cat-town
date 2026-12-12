@@ -1,5 +1,6 @@
 // CAT TOWN Step 1：数字だけで遊べる経営画面
-import { buildTimeline, aggregate, computeEXP, industryOf } from '../core/assign.js';
+import { buildTimeline, aggregate, computeEXP, industryOf, hash32 } from '../core/assign.js';
+import { InteriorStage, slotsFor } from '../render/interior.js';
 import { selectShowcase, dayKeyOf } from '../core/showcase.js';
 import { TownStage } from '../render/scene.js';
 import { COAT_NAMES, sprite, lookOf } from '../render/sprites.js';
@@ -268,6 +269,67 @@ function openFloor(key) {
   document.body.appendChild(d);
 }
 
+
+// ---------- 施設の中 ----------
+const TIER_LV = [1, 10, 35, 75];
+function workersOf(ind) {
+  const now = Date.now();
+  return cats.filter(c => !(c.bornAt > now) && industryOf(c, bal, EXPv) === ind);
+}
+function insideEntries(ind, workers) {
+  const day = dayKeyOf(Date.now()), out = [], seen = new Set();
+  const add = (c, staff = null) => { if (c && !seen.has(c.id)) { seen.add(c.id); out.push({ cat: c, ind, staff }); } };
+  const slots = (state.staff.slots && state.staff.slots[ind]) || {};
+  for (const sl of bal.staff.slots) if (slots[sl.key]) add(byId.get(slots[sl.key]), sl.key);
+  const fav = new Set(state.favorites || []);
+  workers.filter(c => fav.has(c.id)).forEach(c => add(c));
+  [...workers].sort((a, b) => hash32(a.id + day) - hash32(b.id + day)).slice(0, 20).forEach(c => add(c));
+  return out;
+}
+let inside = null;
+function openInside(ind) {
+  if (inside) closeInside();
+  const f = state.facilities[ind]; if (!f || !f.built) return;
+  const workers = workersOf(ind), entries = insideEntries(ind, workers), room = slotsFor(f.level);
+  const si = bal.statOfIndustry[ind], { N, W } = agg();
+  const top = workers.filter(c => Array.isArray(c.stats)).sort((a, b) => b.stats[si] - a.stats[si]).slice(0, 20);
+  const nextLv = TIER_LV.find(l => l > f.level);
+  const B = curB();
+  const out = Object.keys(bal.output[ind]).map(r => `${bal.resourceIcons[r]} +${jp(rates({ ...state, facilities: { [ind]: f } }, W, bal, B)[r])}/時`).join(' ');
+  const slots = (state.staff.slots && state.staff.slots[ind]) || {};
+  const staffLine = bal.staff.slots.filter(sl => slots[sl.key] && byId.get(slots[sl.key])).map(sl => `${sl.name}：${esc(coatName(byId.get(slots[sl.key])))}`).join(' · ');
+  const d = document.createElement('div'); d.className = 'dlg inside-dlg';
+  d.innerHTML = `<div class="dlg-box inside-box">
+    <div class="in-head"><h3>${bal.names[ind]} <span class="lv">Lv ${f.level}</span></h3><button class="x" data-r="close" aria-label="閉じる">×</button></div>
+    <div class="in-view"><canvas class="in-cv" aria-label="${bal.names[ind]}の中"></canvas><div class="in-card" hidden></div></div>
+    <div class="muted in-tip">猫をタップすると、その猫のことがわかります</div>
+    <div class="row"><span class="k">働く猫</span><span>${N[ind].toLocaleString('ja-JP')}匹</span></div>
+    <div class="row"><span class="k">いま中にいる猫</span><span>${Math.min(room, entries.length)}匹${nextLv ? `<small class="muted">（Lv${nextLv}で${slotsFor(nextLv)}匹に）</small>` : ''}</span></div>
+    <div class="row"><span class="k">生産</span><span>${out}</span></div>
+    ${staffLine ? `<div class="row"><span class="k">特別枠</span><span>${staffLine}</span></div>` : ''}
+    ${top.length ? `<h4 class="in-h">${bal.statNames[si]}が高い猫</h4><div class="in-top">${top.map((c, k) => `<button class="in-cat" data-in="${esc(c.id)}"><b>${k + 1}</b><canvas data-cat="${esc(c.id)}"></canvas><span>${esc(coatName(c))}<small>${bal.statNames[si]} ${c.stats[si]}</small></span></button>`).join('')}</div>` : ''}
+    <div class="dlg-btns"><button class="btn sub" data-r="fac">施設の強化へ</button><button class="btn sub" data-r="close">閉じる</button></div>
+  </div>`;
+  document.body.appendChild(d);
+  drawIcons(d);
+  const card = d.querySelector('.in-card');
+  const showCard = entry => {
+    card.innerHTML = `<button class="x" aria-label="閉じる">×</button>` + catInfoHtml(entry);
+    card.hidden = false; card.querySelector('.x').onclick = () => { card.hidden = true; };
+  };
+  const st = new InteriorStage(d.querySelector('.in-cv'), { onTapCat: showCard });
+  st.setData({ ind, level: f.level, entries, customers: ind === 'salon' ? [...cats].filter(c => industryOf(c, bal, EXPv) !== ind).sort((a, b) => hash32(a.id + 's') - hash32(b.id + 's')).slice(0, 4) : [] });
+  st.start();
+  inside = { d, st };
+  d.addEventListener('click', e => {
+    const c = e.target.closest('[data-in]'); if (c) { showCard({ cat: byId.get(c.dataset.in), ind }); d.querySelector('.in-view').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+    const r = e.target.closest('[data-r]');
+    if (r && r.dataset.r === 'fac') { closeInside(); tab = 'facilities'; renderPanel(); const el = $('#fac-' + ind); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (r || e.target === d) closeInside();
+  });
+}
+function closeInside() { if (!inside) return; inside.st.destroy(); inside.d.remove(); inside = null; }
+
 // ---------- 街の画面 ----------
 function refreshScene() {
   if (!stage) return;
@@ -454,7 +516,8 @@ function updateLive() {
         const C = capacity(f.level, bal), over = W[i] > C;
         const out = Object.keys(bal.output[i]).map(r => `${bal.resourceIcons[r]} +${jp(rates({ ...state, facilities: { [i]: f } }, W, bal, curB())[r])}/時`).join(' ');
         const c = upgradeCost(state, i, bal);
-        html = `<div class="row"><span class="k">働く猫</span><span>${N[i].toLocaleString('ja-JP')}匹${over ? '<span class="tag over">満員</span>' : ''}</span></div>
+        html = `<button class="btn sub in-btn" data-act="inside" data-ind="${i}">🔍 中で働く猫を見る</button>
+          <div class="row"><span class="k">働く猫</span><span>${N[i].toLocaleString('ja-JP')}匹${over ? '<span class="tag over">満員</span>' : ''}</span></div>
           <div class="bar ${over ? 'over' : ''}"><i style="width:${Math.min(100, W[i] / C * 100).toFixed(1)}%"></i></div>
           <div class="muted">定員 約${jp(C / bal.weight.default)}匹（超えた猫は3割の力で働きます）</div>
           <div class="row"><span class="k">生産</span><span>${out}</span></div>
@@ -506,6 +569,7 @@ function hintHtml() {
 
 // ---------- 操作 ----------
 async function act(name, el) {
+  if (name === 'inside') { openInside(el.dataset.ind); return; }
   if (name === 'drive-login') return driveLogin();
   if (name === 'drive-sync') return syncNow('manual');
   if (name === 'drive-take') return syncNow('take', { force: true });
@@ -646,7 +710,7 @@ async function boot() {
   renderBanner(); renderPanel();
   stage = new TownStage($('#town'), {
     onTapCat: showCatCard,
-    onTapFacility: ind => { if (document.body.classList.contains('viewing')) return; if (ind === 'tower') { tab = 'tower'; renderPanel(); $('#side').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } tab = 'facilities'; renderPanel(); const el = $('#fac-' + ind); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
+    onTapFacility: ind => { if (document.body.classList.contains('viewing')) return; if (ind === 'tower') { tab = 'tower'; renderPanel(); $('#side').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } if (state.facilities[ind] && state.facilities[ind].built) { openInside(ind); return; } tab = 'facilities'; renderPanel(); const el = $('#fac-' + ind); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); },
   });
   refreshScene(); stage.start();
   $('#btn-view').onclick = () => setViewing(!document.body.classList.contains('viewing'));
