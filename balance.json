@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "industries": [
+    "harbor",
+    "salon",
+    "cafe",
+    "park",
+    "dojo"
+  ],
+  "names": {
+    "harbor": "漁港",
+    "salon": "猫サロン",
+    "cafe": "猫カフェ",
+    "park": "公園",
+    "dojo": "道場"
+  },
+  "statNames": [
+    "毛並み",
+    "俊敏",
+    "甘え",
+    "狩猟",
+    "我慢"
+  ],
+  "statOfIndustry": {
+    "salon": 0,
+    "park": 1,
+    "cafe": 2,
+    "harbor": 3,
+    "dojo": 4
+  },
+  "resources": [
+    "coin",
+    "fish",
+    "wood",
+    "joy"
+  ],
+  "resourceNames": {
+    "coin": "コイン",
+    "fish": "おさかな",
+    "wood": "木材",
+    "joy": "しあわせ"
+  },
+  "resourceIcons": {
+    "coin": "🪙",
+    "fish": "🐟",
+    "wood": "🪵",
+    "joy": "💗"
+  },
+  "output": {
+    "harbor": {
+      "fish": 6
+    },
+    "salon": {
+      "coin": 6
+    },
+    "cafe": {
+      "joy": 5,
+      "coin": 1
+    },
+    "park": {
+      "wood": 8.5
+    },
+    "dojo": {
+      "coin": 1,
+      "fish": 1.5,
+      "wood": 1.5,
+      "joy": 1
+    }
+  },
+  "costShare": {
+    "harbor": {
+      "coin": 0.5,
+      "wood": 0.5
+    },
+    "salon": {
+      "fish": 0.4,
+      "wood": 0.6
+    },
+    "cafe": {
+      "coin": 0.4,
+      "fish": 0.4,
+      "joy": 0.2
+    },
+    "park": {
+      "coin": 0.5,
+      "joy": 0.5
+    },
+    "dojo": {
+      "fish": 0.35,
+      "wood": 0.3,
+      "joy": 0.35
+    }
+  },
+  "cost": {
+    "base": 40,
+    "exp": 2.6,
+    "dojoReducePerLv": 0.01,
+    "dojoReduceMax": 0.2
+  },
+  "capacity": {
+    "base": 6,
+    "exp": 1.2,
+    "overEff": 0.3,
+    "floor": 8
+  },
+  "levelEff": 0.1,
+  "weight": {
+    "base": 0.85,
+    "span": 0.85,
+    "rankMax": 41000,
+    "default": 1.27
+  },
+  "tieEps": 1e-09,
+  "expTiers": [
+    {
+      "key": "white",
+      "min": 1,
+      "max": 3,
+      "base": 55.0
+    },
+    {
+      "key": "blue",
+      "min": 4,
+      "max": 6,
+      "base": 38.0
+    },
+    {
+      "key": "red",
+      "min": 7,
+      "max": 9,
+      "base": 5.0
+    },
+    {
+      "key": "gold",
+      "min": 10,
+      "max": 13,
+      "base": 1.7
+    },
+    {
+      "key": "rainbow",
+      "min": 15,
+      "max": 20,
+      "base": 0.3
+    }
+  ],
+  "expSlotMult": [
+    1.25,
+    1.0,
+    1.0,
+    1.0,
+    0.8
+  ],
+  "offline": {
+    "baseCapH": 24,
+    "dojoPerLvH": 0.5,
+    "dojoMaxH": 24,
+    "welcomeMin": 5
+  },
+  "start": {
+    "resources": {
+      "coin": 300,
+      "fish": 300,
+      "wood": 300,
+      "joy": 300
+    },
+    "built": [
+      "harbor",
+      "salon",
+      "park"
+    ]
+  },
+  "build": {
+    "cafe": {
+      "coin": 150,
+      "wood": 150
+    },
+    "dojo": {
+      "fish": 200,
+      "wood": 200
+    }
+  },
+  "exchange": {
+    "rate": 4
+  },
+  "staff": {
+    "slots": [
+      {
+        "key": "manager",
+        "name": "店長",
+        "unlock": 1,
+        "base": 0.1,
+        "span": 0.2,
+        "stat": "facility"
+      },
+      {
+        "key": "sign",
+        "name": "看板猫",
+        "unlock": 10,
+        "base": 0.05,
+        "span": 0.1,
+        "stat": 2
+      },
+      {
+        "key": "ace",
+        "name": "エース",
+        "unlock": 25,
+        "base": 0.05,
+        "span": 0.15,
+        "stat": "facility"
+      }
+    ],
+    "sLow": 0.8,
+    "sHigh": 2.0,
+    "favoriteRatio": 0.8
+  }
+}

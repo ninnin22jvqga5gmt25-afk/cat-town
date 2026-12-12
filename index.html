@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CAT TOWN</title>
+<meta name="claude:search" content="学習アプリで育った猫たちが働く、放置型の街づくり経営ゲームの試作。横スクロールのドット絵の街を猫が歩き、施設で働き、昼寝する。資源がたまり、施設を強化すると建物の見た目が変わる。">
+<link rel="stylesheet" href="./src/ui/style.css">
+</head>
+<body>
+<div id="layout">
+  <div id="left">
+  <section id="view">
+    <canvas id="town" aria-label="猫たちの街"></canvas>
+    <div id="view-tools">
+      <button id="btn-view" type="button">鑑賞モード</button>
+    </div>
+    <div id="cat-card" hidden></div>
+  </section>
+  <section id="town-info" aria-label="街の情報"></section>
+  </div>
+  <section id="side">
+    <header id="hud">
+      <div class="brand">🐾 CAT TOWN <span id="town-sub"></span></div>
+      <div id="res-bar"></div>
+    </header>
+    <div id="banner"></div>
+    <nav id="tabs">
+      <button data-tab="overview" class="on">概要</button>
+      <button data-tab="facilities">施設</button>
+      <button data-tab="tower">タワー</button>
+      <button data-tab="data">データ</button>
+    </nav>
+    <main id="panel"></main>
+  </section>
+</div>
+<div id="toast"></div>
+<script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
